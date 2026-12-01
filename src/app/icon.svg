@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#155E56"/>
+  <!-- Geometric 'm' matching the Maryam Helping Hand Foundation logo -->
+  <path
+    d="M13 46V24.5C13 19.8 16.6 16.5 21.5 16.5C25.1 16.5 28.2 18.4 29.7 21.3C31.2 18.4 34.3 16.5 37.9 16.5C42.8 16.5 46.4 19.8 46.4 24.5V46H39.8V25.5C39.8 23.2 38.2 21.8 36 21.8C33.8 21.8 32.3 23.3 32.3 25.7V42.5H26.7V25.7C26.7 23.3 25.2 21.8 23 21.8C20.8 21.8 19.2 23.2 19.2 25.5V46H13Z"
+    transform="translate(2, 0)"
+    fill="#FFFFFF"
+  />
+  <!-- Brand tricolor accent bar at bottom (teal, navy, gold) -->
+  <rect x="15" y="51" width="11" height="3.5" rx="1.5" fill="#2A8C82"/>
+  <rect x="26.5" y="51" width="11" height="3.5" fill="#0B1B26"/>
+  <rect x="38" y="51" width="11" height="3.5" rx="1.5" fill="#F2B718"/>
+</svg>
