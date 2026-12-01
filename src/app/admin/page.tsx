@@ -136,7 +136,9 @@ export default function AdminDashboardPage() {
   const [mType, setMType] = useState<"image" | "video">("image");
   const [mUrl, setMUrl] = useState("");
   const [mPublicId, setMPublicId] = useState("");
+  const [mFile, setMFile] = useState<File | null>(null);
   const [mUploading, setMUploading] = useState(false);
+  const [mUploadError, setMUploadError] = useState("");
 
   // Transparency Form
   const [dTitle, setDTitle] = useState("");
@@ -253,8 +255,31 @@ export default function AdminDashboardPage() {
 
   async function handleSaveMedia(e: React.FormEvent) {
     e.preventDefault();
-    if (!mUrl) {
-      showToast("Please upload a file to Cloudinary or paste a Cloudinary URL.");
+    let finalUrl = mUrl;
+    let finalPublicId = mPublicId;
+
+    if (!finalUrl && mFile) {
+      setMUploading(true);
+      setMUploadError("");
+      try {
+        const up = await uploadToCloudinary(mFile, "mhhf/gallery", mType);
+        finalUrl = up.url;
+        finalPublicId = up.publicId;
+        setMUrl(up.url);
+        setMPublicId(up.publicId);
+      } catch (err) {
+        const msg = (err as Error).message || "Cloudinary upload failed";
+        setMUploadError(msg);
+        showToast(`Upload error: ${msg}`);
+        setMUploading(false);
+        return;
+      } finally {
+        setMUploading(false);
+      }
+    }
+
+    if (!finalUrl) {
+      showToast("Please select a file to upload or paste a Cloudinary URL.");
       return;
     }
     try {
@@ -267,8 +292,8 @@ export default function AdminDashboardPage() {
           category: mCategory,
           location: mLocation,
           mediaType: mType,
-          cloudinaryUrl: mUrl,
-          publicId: mPublicId || `manual/${Date.now()}`,
+          cloudinaryUrl: finalUrl,
+          publicId: finalPublicId || `manual/${Date.now()}`,
         }),
       });
       if (!res.ok) throw new Error("Failed to save media");
@@ -276,6 +301,8 @@ export default function AdminDashboardPage() {
       setMCaption("");
       setMUrl("");
       setMPublicId("");
+      setMFile(null);
+      setMUploadError("");
       showToast("Media item published to Gallery!");
       loadAllData();
     } catch (err) {
@@ -694,6 +721,8 @@ export default function AdminDashboardPage() {
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
+                  setMFile(file);
+                  setMUploadError("");
                   setMUploading(true);
                   try {
                     const up = await uploadToCloudinary(file, "mhhf/gallery", mType);
@@ -701,13 +730,20 @@ export default function AdminDashboardPage() {
                     setMPublicId(up.publicId);
                     showToast(`${mType} uploaded to Cloudinary!`);
                   } catch (err) {
-                    showToast((err as Error).message);
+                    const msg = (err as Error).message;
+                    setMUploadError(msg);
+                    showToast(msg);
                   } finally {
                     setMUploading(false);
                   }
                 }}
                 className="w-full text-xs border border-dashed border-[#D8D2C5] p-3 rounded-md bg-[#FAF9F5]"
               />
+              {mUploadError && (
+                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-2.5 py-1.5">
+                  {mUploadError}
+                </p>
+              )}
 
               <input
                 type="url"

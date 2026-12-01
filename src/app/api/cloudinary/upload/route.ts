@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { isCloudinaryConfigured, uploadBufferToCloudinary } from "@/lib/cloudinary";
+import { isCloudinaryConfigured, uploadBlobToCloudinary } from "@/lib/cloudinary";
 
 export async function POST(req: NextRequest) {
   const session = await getAdminSession();
@@ -29,12 +29,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    const result = await uploadBufferToCloudinary(buffer, {
+    const result = await uploadBlobToCloudinary(file, {
       folder,
       resourceType,
+      fileName: file.name,
     });
 
     return NextResponse.json({

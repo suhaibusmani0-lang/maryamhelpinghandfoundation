@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { MediaItem } from "@/models/MediaItem";
 import { getAdminSession } from "@/lib/auth";
-import { getCloudinary, isCloudinaryConfigured } from "@/lib/cloudinary";
+import { destroyFromCloudinary, isCloudinaryConfigured } from "@/lib/cloudinary";
 
 export async function DELETE(
   _req: NextRequest,
@@ -26,10 +26,10 @@ export async function DELETE(
       item.publicId &&
       !item.publicId.startsWith("seed/")
     ) {
-      const cld = getCloudinary();
-      await cld.uploader
-        .destroy(item.publicId, { resource_type: item.mediaType })
-        .catch((e) => console.warn("[Cloudinary destroy]", e));
+      await destroyFromCloudinary(
+        item.publicId,
+        item.mediaType === "video" ? "video" : "image"
+      ).catch((e) => console.warn("[Cloudinary destroy]", e));
     }
 
     await MediaItem.findByIdAndDelete(id);
