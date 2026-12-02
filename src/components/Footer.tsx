@@ -210,7 +210,7 @@ export function Footer() {
               <div className="space-y-1.5 text-[13px] text-[#3B6B65] leading-relaxed">
                 <p className="font-bold text-[#0E4B45]">Contact Address</p>
                 <p>
-                  <strong className="text-[#0E4B45]">{FOUNDATION_INFO.shortName}:</strong>{" "}
+                  <strong className="text-[#0E4B45]">Maryam Helping Hand Foundation:</strong>{" "}
                   {FOUNDATION_INFO.address.full}
                 </p>
                 <p>
