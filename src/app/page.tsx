@@ -31,19 +31,27 @@ import {
 export const dynamic = "force-dynamic";
 
 async function getHomeData() {
-  const dbOk = await ensureSeeded();
-  if (!dbOk) {
+  try {
+    const dbOk = await ensureSeeded();
+    if (!dbOk) {
+      return {
+        programs: DEFAULT_PROGRAMS.map((p, i) => ({ ...p, _id: `seed-${i}` })),
+        media: DEFAULT_MEDIA_ITEMS.map((m, i) => ({ ...m, _id: `media-${i}` })),
+      };
+    }
+    await connectDB();
+    const [programs, media] = await Promise.all([
+      Program.find({}).sort({ featured: -1, createdAt: -1 }).limit(4).lean(),
+      MediaItem.find({}).sort({ createdAt: -1 }).limit(4).lean(),
+    ]);
+    return { programs, media };
+  } catch (err) {
+    console.warn("[HomePage] Falling back to default seed data:", (err as Error).message);
     return {
       programs: DEFAULT_PROGRAMS.map((p, i) => ({ ...p, _id: `seed-${i}` })),
       media: DEFAULT_MEDIA_ITEMS.map((m, i) => ({ ...m, _id: `media-${i}` })),
     };
   }
-  await connectDB();
-  const [programs, media] = await Promise.all([
-    Program.find({}).sort({ featured: -1, createdAt: -1 }).limit(4).lean(),
-    MediaItem.find({}).sort({ createdAt: -1 }).limit(4).lean(),
-  ]);
-  return { programs, media };
 }
 
 const CIRCULAR_PILLARS = [

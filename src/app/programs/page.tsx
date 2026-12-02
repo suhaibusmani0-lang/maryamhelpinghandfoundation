@@ -12,12 +12,17 @@ import { MapPin, Users, HeartHandshake } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 async function getPrograms() {
-  const dbOk = await ensureSeeded();
-  if (!dbOk) {
+  try {
+    const dbOk = await ensureSeeded();
+    if (!dbOk) {
+      return DEFAULT_PROGRAMS.map((p, i) => ({ ...p, _id: `seed-${i}` }));
+    }
+    await connectDB();
+    return await Program.find({}).sort({ featured: -1, createdAt: -1 }).lean();
+  } catch (err) {
+    console.warn("[ProgramsPage] Falling back to default seed data:", (err as Error).message);
     return DEFAULT_PROGRAMS.map((p, i) => ({ ...p, _id: `seed-${i}` }));
   }
-  await connectDB();
-  return Program.find({}).sort({ featured: -1, createdAt: -1 }).lean();
 }
 
 export default async function ProgramsPage({

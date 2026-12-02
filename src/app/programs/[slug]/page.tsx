@@ -12,12 +12,17 @@ import { ArrowLeft, HeartHandshake, MapPin, ShieldCheck, Users } from "lucide-re
 export const dynamic = "force-dynamic";
 
 async function getProgramBySlug(slug: string) {
-  const dbOk = await ensureSeeded();
-  if (!dbOk) {
+  try {
+    const dbOk = await ensureSeeded();
+    if (!dbOk) {
+      return DEFAULT_PROGRAMS.find((p) => p.slug === slug) || null;
+    }
+    await connectDB();
+    return await Program.findOne({ slug }).lean();
+  } catch (err) {
+    console.warn("[ProgramDetailPage] Falling back to default seed data:", (err as Error).message);
     return DEFAULT_PROGRAMS.find((p) => p.slug === slug) || null;
   }
-  await connectDB();
-  return Program.findOne({ slug }).lean();
 }
 
 export default async function ProgramDetailPage({

@@ -12,12 +12,17 @@ import { FileText, Download, ShieldCheck, ExternalLink } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 async function getDocs() {
-  const dbOk = await ensureSeeded();
-  if (!dbOk) {
+  try {
+    const dbOk = await ensureSeeded();
+    if (!dbOk) {
+      return DEFAULT_TRANSPARENCY_DOCS.map((d, i) => ({ ...d, _id: `doc-${i}` }));
+    }
+    await connectDB();
+    return await TransparencyDoc.find({}).sort({ createdAt: -1 }).lean();
+  } catch (err) {
+    console.warn("[TransparencyPage] Falling back to default seed data:", (err as Error).message);
     return DEFAULT_TRANSPARENCY_DOCS.map((d, i) => ({ ...d, _id: `doc-${i}` }));
   }
-  await connectDB();
-  return TransparencyDoc.find({}).sort({ createdAt: -1 }).lean();
 }
 
 export default async function TransparencyPage() {

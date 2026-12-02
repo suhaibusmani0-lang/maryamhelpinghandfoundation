@@ -1,7 +1,5 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/mhhf_db";
-
 interface MongooseCache {
   conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
@@ -18,15 +16,31 @@ if (!global.mongooseCache) {
 }
 
 export async function connectDB(): Promise<typeof mongoose> {
-  if (cached.conn) {
-    return cached.conn;
+  const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/mhhf_db";
+
+  if (cached.conn && mongoose.connection.readyState === 1) {
+    try {
+      await mongoose.connection.db?.admin().ping();
+      return cached.conn;
+    } catch {
+      cached.conn = null;
+      cached.promise = null;
+      await mongoose.disconnect().catch(() => null);
+    }
+  }
+
+  if (mongoose.connection.readyState !== 1 && mongoose.connection.readyState !== 2) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   if (!cached.promise) {
     cached.promise = mongoose
-      .connect(MONGODB_URI, {
+      .connect(uri, {
         bufferCommands: false,
-        serverSelectionTimeoutMS: 5000,
+        maxPoolSize: 2,
+        serverSelectionTimeoutMS: 4500,
+        socketTimeoutMS: 8000,
       })
       .then((m) => m);
   }
@@ -34,6 +48,7 @@ export async function connectDB(): Promise<typeof mongoose> {
   try {
     cached.conn = await cached.promise;
   } catch (error) {
+    cached.conn = null;
     cached.promise = null;
     throw error;
   }
