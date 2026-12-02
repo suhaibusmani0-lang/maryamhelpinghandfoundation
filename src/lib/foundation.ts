@@ -37,7 +37,7 @@ export const FOUNDATION_INFO = {
     full: "G-97, Kh. No. 354, Gali No. 17, 25 Foota Road, Old Mustafabad, Near Noor Masjid, Karawal Nagar, East Delhi, Delhi - 110094, India",
   },
   contact: {
-    email: "mdshuaib782@gmail.com",
+    email: "maryamhelpinghandfoundation@gmail.com",
     phone: "+91 9899868113",
     altPhone: "+91 9953273789",
     officeHours: "Mon – Sat, 10:00 AM – 6:00 PM IST",
@@ -47,8 +47,9 @@ export const FOUNDATION_INFO = {
       name: "Mohammad Shuaib",
       designation: "Director & Co-Founder",
       since: "31 October 2022",
-      email: "mdshuaib782@gmail.com",
+      email: "maryamhelpinghandfoundation@gmail.com",
       phone: "+91 9899868113",
+      photo: "/images/directors/shuaib.jpg",
       bio: "Leads grassroots operations, compliance, and community partnerships across East Delhi, Ghaziabad, and Bharatpur, ensuring transparent execution of educational and relief initiatives.",
     },
     {
@@ -57,6 +58,7 @@ export const FOUNDATION_INFO = {
       since: "31 October 2022",
       email: "saifiarshad887@gmail.com",
       phone: "+91 9953273789",
+      photo: "/images/directors/arshad.jpg",
       bio: "Oversees field mobilization, vocational training centres, and youth & women empowerment programs, building sustainable livelihoods for underserved families.",
     },
   ],

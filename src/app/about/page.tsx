@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Reveal } from "@/components/Reveal";
@@ -62,11 +63,14 @@ export default function AboutPage() {
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-full bg-[#081F44] flex items-center justify-center text-[#E5A913] font-bold text-xl">
-                        {director.name
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")}
+                      <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-[#155E56]/25 bg-white shadow-xs shrink-0">
+                        <Image
+                          src={director.photo}
+                          alt={director.name}
+                          width={80}
+                          height={80}
+                          className="w-full h-full object-cover object-top"
+                        />
                       </div>
                       <div>
                         <h3 className="text-xl font-bold text-[#081F44]">
