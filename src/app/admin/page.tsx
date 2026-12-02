@@ -14,6 +14,8 @@ import {
   LogOut,
   Plus,
   Trash2,
+  Pencil,
+  X,
   ExternalLink,
   UploadCloud,
   CheckCircle2,
@@ -48,6 +50,12 @@ interface ProgramItem {
   targetAmount: number;
   raisedAmount: number;
   coverImage: string;
+  galleryMedia?: {
+    url: string;
+    type: "image" | "video";
+    caption?: string;
+    publicId?: string;
+  }[];
   featured: boolean;
 }
 
@@ -59,6 +67,7 @@ interface MediaRecord {
   mediaType: "image" | "video";
   cloudinaryUrl: string;
   location?: string;
+  publicId?: string;
 }
 
 interface DonationRecord {
@@ -118,6 +127,7 @@ export default function AdminDashboardPage() {
   const [toast, setToast] = useState("");
 
   // Program Form
+  const [editingProgramId, setEditingProgramId] = useState<string | null>(null);
   const [pTitle, setPTitle] = useState("");
   const [pCategory, setPCategory] = useState("Education & Literacy");
   const [pLocation, setPLocation] = useState("Old Mustafabad, East Delhi");
@@ -125,10 +135,15 @@ export default function AdminDashboardPage() {
   const [pBeneficiaries, setPBeneficiaries] = useState("200");
   const [pSummary, setPSummary] = useState("");
   const [pDescription, setPDescription] = useState("");
+  const [pMediaType, setPMediaType] = useState<"image" | "video">("image");
   const [pCoverImage, setPCoverImage] = useState("");
+  const [pVideoUrl, setPVideoUrl] = useState("");
+  const [pFile, setPFile] = useState<File | null>(null);
   const [pUploading, setPUploading] = useState(false);
+  const [pUploadError, setPUploadError] = useState("");
 
   // Media Form
+  const [editingMediaId, setEditingMediaId] = useState<string | null>(null);
   const [mTitle, setMTitle] = useState("");
   const [mCaption, setMCaption] = useState("");
   const [mCategory, setMCategory] = useState("Education & Literacy");
@@ -213,33 +228,104 @@ export default function AdminDashboardPage() {
     return data as { url: string; publicId: string; resourceType: string };
   }
 
-  async function handleCreateProgram(e: React.FormEvent) {
+  function resetProgramForm() {
+    setEditingProgramId(null);
+    setPTitle("");
+    setPCategory("Education & Literacy");
+    setPLocation("Old Mustafabad, East Delhi");
+    setPTarget("500000");
+    setPBeneficiaries("200");
+    setPSummary("");
+    setPDescription("");
+    setPMediaType("image");
+    setPCoverImage("");
+    setPVideoUrl("");
+    setPFile(null);
+    setPUploadError("");
+  }
+
+  function startEditProgram(p: ProgramItem) {
+    setEditingProgramId(p._id);
+    setPTitle(p.title);
+    setPCategory(p.category);
+    setPLocation(p.location);
+    setPTarget(String(p.targetAmount || 500000));
+    setPBeneficiaries(String(p.beneficiariesCount || 0));
+    setPSummary(p.summary);
+    setPDescription(p.description || p.summary);
+    const firstVideo = p.galleryMedia?.find((g) => g.type === "video");
+    setPMediaType(firstVideo ? "video" : "image");
+    setPCoverImage(p.coverImage || "");
+    setPVideoUrl(firstVideo?.url || "");
+    setPFile(null);
+    setPUploadError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function handleSaveProgram(e: React.FormEvent) {
     e.preventDefault();
+    let finalCoverImage = pCoverImage;
+    let finalVideoUrl = pVideoUrl;
+
+    if (pFile && ((pMediaType === "image" && !finalCoverImage) || (pMediaType === "video" && !finalVideoUrl))) {
+      setPUploading(true);
+      setPUploadError("");
+      try {
+        const up = await uploadToCloudinary(pFile, "mhhf/programs", pMediaType);
+        if (pMediaType === "video") {
+          finalVideoUrl = up.url;
+          setPVideoUrl(up.url);
+          if (!finalCoverImage) {
+            finalCoverImage = up.url.replace(/\.(mp4|mov|webm|mkv|avi)(\?.*)?$/i, ".jpg");
+            setPCoverImage(finalCoverImage);
+          }
+        } else {
+          finalCoverImage = up.url;
+          setPCoverImage(up.url);
+        }
+      } catch (err) {
+        const msg = (err as Error).message || "Cloudinary upload failed";
+        setPUploadError(msg);
+        showToast(`Upload error: ${msg}`);
+        setPUploading(false);
+        return;
+      } finally {
+        setPUploading(false);
+      }
+    }
+
+    const payload = {
+      title: pTitle,
+      category: pCategory,
+      location: pLocation,
+      targetAmount: Number(pTarget),
+      beneficiariesCount: Number(pBeneficiaries),
+      summary: pSummary,
+      description: pDescription || pSummary,
+      coverImage:
+        finalCoverImage ||
+        "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80",
+      galleryMedia: finalVideoUrl
+        ? [{ url: finalVideoUrl, type: "video" as const, caption: pTitle }]
+        : undefined,
+      featured: true,
+    };
+
     try {
-      const res = await fetch("/api/programs", {
-        method: "POST",
+      const url = editingProgramId
+        ? `/api/programs/${editingProgramId}`
+        : "/api/programs";
+      const method = editingProgramId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: pTitle,
-          category: pCategory,
-          location: pLocation,
-          targetAmount: Number(pTarget),
-          beneficiariesCount: Number(pBeneficiaries),
-          summary: pSummary,
-          description: pDescription || pSummary,
-          coverImage:
-            pCoverImage ||
-            "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80",
-          featured: true,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setPTitle("");
-      setPSummary("");
-      setPDescription("");
-      setPCoverImage("");
-      showToast("Program published to MongoDB!");
+      const wasEditing = Boolean(editingProgramId);
+      resetProgramForm();
+      showToast(wasEditing ? "Program updated!" : "Program published to MongoDB!");
       loadAllData();
     } catch (err) {
       showToast(`Error: ${(err as Error).message}`);
@@ -249,8 +335,36 @@ export default function AdminDashboardPage() {
   async function handleDeleteProgram(id: string) {
     if (!confirm("Delete this program?")) return;
     await fetch(`/api/programs/${id}`, { method: "DELETE" });
+    if (editingProgramId === id) resetProgramForm();
     showToast("Program deleted.");
     loadAllData();
+  }
+
+  function resetMediaForm() {
+    setEditingMediaId(null);
+    setMTitle("");
+    setMCaption("");
+    setMCategory("Education & Literacy");
+    setMLocation("Old Mustafabad, East Delhi");
+    setMType("image");
+    setMUrl("");
+    setMPublicId("");
+    setMFile(null);
+    setMUploadError("");
+  }
+
+  function startEditMedia(m: MediaRecord) {
+    setEditingMediaId(m._id);
+    setMTitle(m.title);
+    setMCaption(m.caption || "");
+    setMCategory(m.category);
+    setMLocation(m.location || "Old Mustafabad, East Delhi");
+    setMType(m.mediaType);
+    setMUrl(m.cloudinaryUrl);
+    setMPublicId(m.publicId || "");
+    setMFile(null);
+    setMUploadError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleSaveMedia(e: React.FormEvent) {
@@ -283,8 +397,10 @@ export default function AdminDashboardPage() {
       return;
     }
     try {
-      const res = await fetch("/api/media", {
-        method: "POST",
+      const url = editingMediaId ? `/api/media/${editingMediaId}` : "/api/media";
+      const method = editingMediaId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: mTitle,
@@ -297,13 +413,9 @@ export default function AdminDashboardPage() {
         }),
       });
       if (!res.ok) throw new Error("Failed to save media");
-      setMTitle("");
-      setMCaption("");
-      setMUrl("");
-      setMPublicId("");
-      setMFile(null);
-      setMUploadError("");
-      showToast("Media item published to Gallery!");
+      const wasEditing = Boolean(editingMediaId);
+      resetMediaForm();
+      showToast(wasEditing ? "Media item updated!" : "Media item published to Gallery!");
       loadAllData();
     } catch (err) {
       showToast(`Error: ${(err as Error).message}`);
@@ -548,13 +660,29 @@ export default function AdminDashboardPage() {
         {activeTab === "programs" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <form
-              onSubmit={handleCreateProgram}
+              onSubmit={handleSaveProgram}
               className="lg:col-span-5 bg-white rounded-xl border border-[#E5E0D5] p-6 space-y-4"
             >
-              <h2 className="font-editorial text-xl font-semibold text-[#0F1E25] flex items-center gap-2">
-                <Plus className="w-5 h-5 text-[#155E56]" />
-                Add New Program
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-editorial text-xl font-semibold text-[#0F1E25] flex items-center gap-2">
+                  {editingProgramId ? (
+                    <Pencil className="w-5 h-5 text-[#155E56]" />
+                  ) : (
+                    <Plus className="w-5 h-5 text-[#155E56]" />
+                  )}
+                  {editingProgramId ? "Edit Program" : "Add New Program"}
+                </h2>
+                {editingProgramId && (
+                  <button
+                    type="button"
+                    onClick={resetProgramForm}
+                    className="inline-flex items-center gap-1 text-xs text-[#4A5960] hover:text-[#0F1E25] px-2 py-1 rounded border border-[#D8D2C5]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Cancel
+                  </button>
+                )}
+              </div>
               <input
                 type="text"
                 required
@@ -618,34 +746,86 @@ export default function AdminDashboardPage() {
                 onChange={(e) => setPDescription(e.target.value)}
                 className="w-full px-3 py-2 rounded border border-[#D8D2C5] text-sm"
               />
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <label className="block text-xs font-medium text-[#4A5960]">
-                  Cover Image (Upload to Cloudinary or paste URL)
+                  Program Media — Upload Image or Video
                 </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["image", "video"] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setPMediaType(t)}
+                      className={`py-2 rounded text-xs font-semibold capitalize border ${
+                        pMediaType === t
+                          ? "bg-[#155E56] text-white border-[#155E56]"
+                          : "bg-[#FAF9F5] border-[#D8D2C5]"
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={pMediaType === "video" ? "video/*" : "image/*"}
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
+                    setPFile(file);
+                    setPUploadError("");
                     setPUploading(true);
                     try {
-                      const up = await uploadToCloudinary(file, "mhhf/programs", "image");
-                      setPCoverImage(up.url);
-                      showToast("Cover image uploaded to Cloudinary!");
+                      const up = await uploadToCloudinary(file, "mhhf/programs", pMediaType);
+                      if (pMediaType === "video") {
+                        setPVideoUrl(up.url);
+                        if (!pCoverImage) {
+                          setPCoverImage(
+                            up.url.replace(/\.(mp4|mov|webm|mkv|avi)(\?.*)?$/i, ".jpg")
+                          );
+                        }
+                        showToast("Program video uploaded to Cloudinary!");
+                      } else {
+                        setPCoverImage(up.url);
+                        showToast("Cover image uploaded to Cloudinary!");
+                      }
                     } catch (err) {
-                      showToast((err as Error).message);
+                      const msg = (err as Error).message;
+                      setPUploadError(msg);
+                      showToast(msg);
                     } finally {
                       setPUploading(false);
                     }
                   }}
-                  className="text-xs"
+                  className="w-full text-xs border border-dashed border-[#D8D2C5] p-3 rounded-md bg-[#FAF9F5]"
                 />
+                {pUploadError && (
+                  <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-2.5 py-1.5">
+                    {pUploadError}
+                  </p>
+                )}
+                {(pMediaType === "video" ? pVideoUrl : pCoverImage) && (
+                  <div className="rounded-lg overflow-hidden border border-[#E5E0D5] bg-black/5">
+                    {pMediaType === "video" && pVideoUrl ? (
+                      <video src={pVideoUrl} controls className="w-full h-36 object-cover bg-black" />
+                    ) : (
+                      <img src={pCoverImage} alt="Preview" className="w-full h-36 object-cover" />
+                    )}
+                  </div>
+                )}
                 <input
                   type="url"
-                  placeholder="https://res.cloudinary.com/..."
-                  value={pCoverImage}
-                  onChange={(e) => setPCoverImage(e.target.value)}
+                  placeholder={
+                    pMediaType === "video"
+                      ? "Video URL (auto-filled after upload)"
+                      : "Cover Image URL (auto-filled after upload)"
+                  }
+                  value={pMediaType === "video" ? pVideoUrl : pCoverImage}
+                  onChange={(e) =>
+                    pMediaType === "video"
+                      ? setPVideoUrl(e.target.value)
+                      : setPCoverImage(e.target.value)
+                  }
                   className="w-full px-3 py-2 rounded border border-[#D8D2C5] text-xs"
                 />
               </div>
@@ -654,7 +834,11 @@ export default function AdminDashboardPage() {
                 disabled={pUploading}
                 className="w-full bg-[#155E56] hover:bg-[#0F4741] text-white font-semibold py-2.5 rounded-md text-sm"
               >
-                {pUploading ? "Uploading..." : "Publish Program"}
+                {pUploading
+                  ? "Uploading..."
+                  : editingProgramId
+                    ? "Update Program"
+                    : "Publish Program"}
               </button>
             </form>
 
@@ -676,14 +860,24 @@ export default function AdminDashboardPage() {
                       {(p.targetAmount || 0).toLocaleString("en-IN")}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteProgram(p._id)}
-                    className="p-2 text-red-600 hover:bg-red-50 rounded"
-                    title="Delete Program"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditProgram(p)}
+                      className="p-2 text-[#155E56] hover:bg-[#155E56]/10 rounded"
+                      title="Edit Program"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProgram(p._id)}
+                      className="p-2 text-red-600 hover:bg-red-50 rounded"
+                      title="Delete Program"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -697,10 +891,22 @@ export default function AdminDashboardPage() {
               onSubmit={handleSaveMedia}
               className="lg:col-span-5 bg-white rounded-xl border border-[#E5E0D5] p-6 space-y-4"
             >
-              <h2 className="font-editorial text-xl font-semibold text-[#0F1E25] flex items-center gap-2">
-                <UploadCloud className="w-5 h-5 text-[#155E56]" />
-                Upload Photo or Video (Cloudinary)
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-editorial text-xl font-semibold text-[#0F1E25] flex items-center gap-2">
+                  <UploadCloud className="w-5 h-5 text-[#155E56]" />
+                  {editingMediaId ? "Edit Gallery Media" : "Upload Photo or Video (Cloudinary)"}
+                </h2>
+                {editingMediaId && (
+                  <button
+                    type="button"
+                    onClick={resetMediaForm}
+                    className="inline-flex items-center gap-1 text-xs text-[#4A5960] hover:text-[#0F1E25] px-2 py-1 rounded border border-[#D8D2C5]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Cancel
+                  </button>
+                )}
+              </div>
 
               <div className="grid grid-cols-2 gap-2">
                 {(["image", "video"] as const).map((t) => (
@@ -795,7 +1001,11 @@ export default function AdminDashboardPage() {
                 disabled={mUploading}
                 className="w-full bg-[#155E56] hover:bg-[#0F4741] text-white font-semibold py-2.5 rounded-md text-sm"
               >
-                {mUploading ? "Uploading to Cloudinary..." : "Publish to Field Gallery"}
+                {mUploading
+                  ? "Uploading to Cloudinary..."
+                  : editingMediaId
+                    ? "Update Media Item"
+                    : "Publish to Field Gallery"}
               </button>
             </form>
 
@@ -827,13 +1037,24 @@ export default function AdminDashboardPage() {
                       </p>
                       <p className="text-[11px] text-[#4A5960]">{m.category}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteMedia(m._id)}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startEditMedia(m)}
+                        className="p-1.5 text-[#155E56] hover:bg-[#155E56]/10 rounded"
+                        title="Edit Media"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteMedia(m._id)}
+                        className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                        title="Delete Media"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
