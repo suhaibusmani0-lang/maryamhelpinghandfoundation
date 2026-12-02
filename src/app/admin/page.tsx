@@ -390,15 +390,19 @@ export default function AdminDashboardPage() {
       <header className="bg-[#0F1E25] text-white border-b border-[#1D323C] sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="bg-white px-2 py-0.5 rounded">
+            <Link
+              href="/"
+              aria-label="Go to homepage"
+              className="bg-white px-2.5 py-1 rounded inline-flex items-center justify-center hover:opacity-90 transition-opacity"
+            >
               <Image
                 src="/images/logo-green-yellow.png"
                 alt="MHHF"
-                width={96}
-                height={34}
-                className="object-contain"
+                width={104}
+                height={36}
+                className="object-contain h-8 w-auto"
               />
-            </div>
+            </Link>
             <span className="text-xs font-mono text-[#E5A913] uppercase tracking-wider hidden sm:inline">
               Admin Control Panel
             </span>

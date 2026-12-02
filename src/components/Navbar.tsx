@@ -68,7 +68,12 @@ export function Navbar() {
 
       {/* Main White Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3 shrink-0">
+        <Link
+          href="/"
+          aria-label="Go to homepage"
+          onClick={() => setOpen(false)}
+          className="flex items-center gap-3 shrink-0 cursor-pointer relative z-10"
+        >
           <div className="relative w-40 h-14 overflow-hidden flex items-center">
             <Image
               src="/images/logo-green-yellow.png"

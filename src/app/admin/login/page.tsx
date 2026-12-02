@@ -47,13 +47,15 @@ export default function AdminLoginPage() {
         <div className="bg-white rounded-xl border border-[#E5E0D5] p-8 space-y-6 shadow-sm">
           <div className="space-y-3 text-center">
             <div className="flex justify-center">
-              <Image
-                src="/images/logo-green-yellow.png"
-                alt="Maryam Helping Hand Foundation"
-                width={150}
-                height={54}
-                className="object-contain"
-              />
+              <Link href="/" aria-label="Go to homepage" className="hover:opacity-90 transition-opacity">
+                <Image
+                  src="/images/logo-green-yellow.png"
+                  alt="Maryam Helping Hand Foundation"
+                  width={150}
+                  height={54}
+                  className="object-contain"
+                />
+              </Link>
             </div>
             <h1 className="font-editorial text-2xl font-semibold text-[#0F1E25]">
               Foundation Admin Portal
