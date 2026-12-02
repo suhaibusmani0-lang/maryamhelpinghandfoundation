@@ -14,7 +14,7 @@ const SOCIAL_LINKS = [
   },
   {
     name: "X",
-    href: "https://x.com",
+    href: "https://x.com/Maryamdelhi?t=BgZyD7DNtFu6XeNEc_W_UQ&s=09",
     svg: (
       <path d="M4 4l11.733 16h4.267l-11.733 -16zM4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" />
     ),
