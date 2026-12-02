@@ -7,7 +7,15 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FOUNDATION_INFO } from "@/lib/foundation";
-import { Printer, CheckCircle2, ArrowLeft, ShieldCheck } from "lucide-react";
+import {
+  Printer,
+  CheckCircle2,
+  ArrowLeft,
+  ShieldCheck,
+  XCircle,
+  Clock,
+  RefreshCw,
+} from "lucide-react";
 
 interface DonationReceipt {
   orderId: string;
@@ -97,6 +105,83 @@ export default function ReceiptPage() {
               <p className="text-xs text-[#4A5960]">
                 Order Reference: <span className="font-mono">{orderId}</span>
               </p>
+            </div>
+          ) : donation.status !== "PAID" ? (
+            <div className="bg-white border border-[#E5E0D5] rounded-2xl p-8 sm:p-10 text-center space-y-5 shadow-sm">
+              <div className="flex justify-center">
+                {donation.status === "FAILED" ? (
+                  <div className="w-14 h-14 rounded-full bg-red-50 border border-red-200 flex items-center justify-center">
+                    <XCircle className="w-7 h-7 text-red-600" />
+                  </div>
+                ) : (
+                  <div className="w-14 h-14 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center">
+                    <Clock className="w-7 h-7 text-amber-600" />
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <span
+                  className={`inline-block text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full font-semibold ${
+                    donation.status === "FAILED"
+                      ? "bg-red-100 text-red-700"
+                      : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  Payment {donation.status}
+                </span>
+                <h1 className="font-editorial text-2xl font-bold text-[#0F1E25]">
+                  {donation.status === "FAILED"
+                    ? "Transaction Failed / Cancelled"
+                    : "Payment Pending Confirmation"}
+                </h1>
+                <p className="text-sm text-[#4A5960] max-w-md mx-auto">
+                  {donation.status === "FAILED"
+                    ? "Your donation payment was not completed or was cancelled. No 80G tax-exemption receipt has been generated."
+                    : "We have not received final payment confirmation yet. Official 80G receipts are only issued after successful payment verification."}
+                </p>
+              </div>
+
+              <div className="max-w-sm mx-auto bg-[#FAF9F5] border border-[#E5E0D5] rounded-xl p-4 text-xs space-y-1.5 text-left">
+                <div className="flex justify-between">
+                  <span className="text-[#4A5960]">Order ID:</span>
+                  <span className="font-mono font-semibold text-[#0F1E25]">{donation.orderId}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#4A5960]">Donor:</span>
+                  <span className="font-medium text-[#0F1E25]">{donation.donorName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#4A5960]">Amount:</span>
+                  <span className="font-semibold text-[#0F1E25]">
+                    ₹{donation.amount.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#4A5960]">Status:</span>
+                  <span className="font-mono font-bold text-[#0F1E25]">{donation.status}</span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                {donation.status === "PENDING" && (
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="inline-flex items-center gap-2 bg-[#155E56] hover:bg-[#0F4741] text-white text-sm font-semibold px-5 py-2.5 rounded-md"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    <span>Re-check Status</span>
+                  </button>
+                )}
+                <Link
+                  href="/donate"
+                  className="inline-flex items-center gap-2 border border-[#155E56] text-[#155E56] hover:bg-[#155E56]/5 text-sm font-semibold px-5 py-2.5 rounded-md"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>{donation.status === "FAILED" ? "Try Donating Again" : "Back to Donate"}</span>
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="bg-white border-2 border-[#0F1E25] rounded-xl p-8 sm:p-10 space-y-6 shadow-sm">

@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
     const hasCashfree = Boolean(appId && secretKey);
 
     let isPaid = false;
+    let isFailed = false;
     let cfPaymentId: string | undefined;
 
     if (hasCashfree && !demoConfirm) {
@@ -52,6 +53,27 @@ export async function POST(req: NextRequest) {
         if (Array.isArray(payments) && payments[0]?.cf_payment_id) {
           cfPaymentId = String(payments[0].cf_payment_id);
         }
+      } else if (
+        orderRes.ok &&
+        ["EXPIRED", "TERMINATED", "CANCELLED"].includes(orderData.order_status)
+      ) {
+        isFailed = true;
+      } else if (orderRes.ok) {
+        const payRes = await fetch(`${getCashfreeBaseUrl()}/orders/${orderId}/payments`, {
+          headers: {
+            "x-client-id": appId!,
+            "x-client-secret": secretKey!,
+            "x-api-version": "2023-08-01",
+          },
+        });
+        const payments = await payRes.json();
+        if (
+          Array.isArray(payments) &&
+          payments.length > 0 &&
+          ["FAILED", "USER_DROPPED", "CANCELLED"].includes(payments[0]?.payment_status)
+        ) {
+          isFailed = true;
+        }
       }
     } else if (demoConfirm) {
       isPaid = true;
@@ -70,8 +92,18 @@ export async function POST(req: NextRequest) {
       }
 
       if (!isPaid) {
+        if (isFailed && donation.status === "PENDING") {
+          donation.status = "FAILED";
+          await donation.save();
+        }
         return NextResponse.json(
-          { status: donation.status, message: "Payment not completed yet." },
+          {
+            status: donation.status,
+            message:
+              donation.status === "FAILED"
+                ? "Payment failed or was cancelled."
+                : "Payment not completed yet.",
+          },
           { status: 200 }
         );
       }
