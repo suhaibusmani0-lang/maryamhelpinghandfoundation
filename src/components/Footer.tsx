@@ -262,8 +262,8 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom Bar: Copyright, Terms & Conditions, Privacy Policy, Developer */}
-        <div className="pt-5 px-2 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-[#475569]">
+        {/* Bottom Bar: Copyright, Terms & Conditions, Privacy Policy */}
+        <div className="pt-5 px-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#475569]">
           <p>
             © {new Date().getFullYear()} {FOUNDATION_INFO.name}. All rights reserved.
           </p>
@@ -277,19 +277,20 @@ export function Footer() {
               Privacy Policy
             </Link>
           </div>
+        </div>
 
-          <p className="text-[#64748B]">
-            Developed by{" "}
-            <a
-              href="https://www.zarnetic.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 font-bold text-[#0E4B45] hover:underline underline-offset-4"
-            >
-              <span>Zarnetic</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </a>
-          </p>
+        {/* Very Bottom Centered: Developed by Zarnetic */}
+        <div className="mt-4 pt-3 border-t border-[#E6DEC8] text-center text-xs text-[#64748B]">
+          Developed by{" "}
+          <a
+            href="https://www.zarnetic.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-0.5 font-bold text-[#0E4B45] hover:underline underline-offset-4"
+          >
+            <span>Zarnetic</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
         </div>
       </div>
     </footer>
