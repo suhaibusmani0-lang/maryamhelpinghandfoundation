@@ -196,14 +196,14 @@ export function Footer() {
             <div className="lg:col-span-3 space-y-4">
               <Link
                 href="/"
-                className="inline-flex items-center justify-start w-56 h-16 overflow-hidden"
+                className="inline-flex items-center justify-center w-56 h-16 overflow-hidden"
               >
                 <Image
                   src="/images/logo-green-yellow.png"
                   alt={FOUNDATION_INFO.name}
                   width={240}
                   height={240}
-                  className="w-52 h-auto object-contain scale-125 origin-left -mt-1"
+                  className="w-48 h-auto object-contain scale-115 origin-center"
                 />
               </Link>
 
