@@ -194,13 +194,16 @@ export function Footer() {
 
             {/* Column 5: Logo, Contact Address & Social Icons */}
             <div className="lg:col-span-3 space-y-4">
-              <Link href="/" className="inline-block">
+              <Link
+                href="/"
+                className="inline-flex items-center justify-start w-56 h-16 overflow-hidden"
+              >
                 <Image
                   src="/images/logo-green-yellow.png"
                   alt={FOUNDATION_INFO.name}
-                  width={185}
-                  height={62}
-                  className="object-contain h-14 w-auto"
+                  width={240}
+                  height={240}
+                  className="w-52 h-auto object-contain scale-125 origin-left -mt-1"
                 />
               </Link>
 
