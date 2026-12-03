@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Reveal } from "@/components/Reveal";
+import { AutoScrollMedia } from "@/components/AutoScrollMedia";
 import { PlayCircle, X, MapPin, ImageIcon, Video } from "lucide-react";
 
 interface MediaItemClient {
@@ -108,6 +109,35 @@ export default function GalleryPage() {
             </div>
           </div>
         </Reveal>
+
+        {!loading && items.length > 1 && (
+          <Reveal delay={60} className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="bg-white rounded-3xl border border-[#EAE2D3] p-5 sm:p-6 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-mono uppercase tracking-widest text-[#155E56] font-bold">
+                  Auto-Scrolling Highlights ({items.length})
+                </p>
+                <span className="text-[11px] text-[#64748B]">Hover to pause · Click to view</span>
+              </div>
+              <AutoScrollMedia
+                cardWidthClass="w-60 sm:w-64"
+                imageHeightClass="h-40"
+                items={items.map((item) => ({
+                  id: item._id,
+                  url: item.cloudinaryUrl,
+                  type: item.mediaType,
+                  title: item.title,
+                  subtitle: item.location,
+                  badge: item.category,
+                }))}
+                onItemClick={(clicked) => {
+                  const found = items.find((i) => i._id === clicked.id);
+                  if (found) setSelected(found);
+                }}
+              />
+            </div>
+          </Reveal>
+        )}
 
         <Reveal delay={100} className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
           {loading ? (

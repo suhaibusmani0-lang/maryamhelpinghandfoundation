@@ -32,7 +32,7 @@ const SOCIAL_LINKS = [
   },
   {
     name: "Instagram",
-    href: "https://instagram.com",
+    href: "https://www.instagram.com/maryamhhfoundation.26?dmpr=ZTJmMmw1dTlnOWF2",
     svg: (
       <>
         <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />

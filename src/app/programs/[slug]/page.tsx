@@ -4,6 +4,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { AutoScrollMedia } from "@/components/AutoScrollMedia";
 import { ensureSeeded, DEFAULT_PROGRAMS } from "@/lib/seed";
 import { connectDB } from "@/lib/mongodb";
 import { Program } from "@/models/Program";
@@ -94,40 +95,22 @@ export default async function ProgramDetailPage({
                 </p>
               </div>
 
-              {/* Field Photos & Videos */}
+              {/* Field Photos & Videos (Auto-Scrolling) */}
               {program.galleryMedia && program.galleryMedia.length > 0 && (
                 <div className="space-y-4">
                   <h2 className="font-editorial text-2xl font-semibold text-[#0F1E25]">
-                    Field Photos & Documentation
+                    Field Photos &amp; Documentation
                   </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {program.galleryMedia.map((m, idx) => (
-                      <div
-                        key={idx}
-                        className="bg-white rounded-xl border border-[#E5E0D5] overflow-hidden"
-                      >
-                        {m.type === "video" ? (
-                          <video
-                            src={m.url}
-                            controls
-                            className="w-full h-52 object-cover bg-black"
-                          />
-                        ) : (
-                          <div className="relative h-52 w-full">
-                            <Image
-                              src={m.url}
-                              alt={m.caption || program.title}
-                              fill
-                              className="object-cover"
-                            />
-                          </div>
-                        )}
-                        {m.caption && (
-                          <p className="p-3 text-xs text-[#4A5960]">{m.caption}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  <AutoScrollMedia
+                    cardWidthClass="w-72 sm:w-80"
+                    imageHeightClass="h-52"
+                    items={program.galleryMedia.map((m, idx) => ({
+                      id: `${program.slug}-media-${idx}`,
+                      url: m.url,
+                      type: m.type,
+                      title: m.caption || program.title,
+                    }))}
+                  />
                 </div>
               )}
             </div>

@@ -5,6 +5,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { HeroSlider } from "@/components/HeroSlider";
 import { NewsletterCard } from "@/components/NewsletterCard";
+import { AutoScrollMedia } from "@/components/AutoScrollMedia";
 import { Reveal } from "@/components/Reveal";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { FOUNDATION_INFO } from "@/lib/foundation";
@@ -42,7 +43,7 @@ async function getHomeData() {
     await connectDB();
     const [programs, media] = await Promise.all([
       Program.find({}).sort({ featured: -1, createdAt: -1 }).limit(4).lean(),
-      MediaItem.find({}).sort({ createdAt: -1 }).limit(4).lean(),
+      MediaItem.find({}).sort({ createdAt: -1 }).limit(12).lean(),
     ]);
     return { programs, media };
   } catch (err) {
@@ -449,42 +450,17 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {media.map((item) => (
-                <Link
-                  key={String(item._id)}
-                  href="/gallery"
-                  className="group rounded-2xl border border-[#EAE2D3] overflow-hidden bg-[#FBF7EF]/50 hover:border-[#155E56] hover:-translate-y-1 transition-all duration-300"
-                >
-                  <div className="relative h-44 w-full bg-[#081F44] overflow-hidden">
-                    {item.mediaType === "video" ? (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-white">
-                        <PlayCircle className="w-11 h-11 text-[#E5A913] group-hover:scale-110 transition-transform" />
-                        <span className="text-xs mt-1.5 font-mono">Field Video</span>
-                      </div>
-                    ) : (
-                      <Image
-                        src={item.cloudinaryUrl}
-                        alt={item.title}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    )}
-                    <span className="absolute bottom-2 left-2 bg-[#081F44]/85 text-white text-[10px] px-2.5 py-0.5 rounded-full">
-                      {item.category}
-                    </span>
-                  </div>
-                  <div className="p-3.5 bg-white">
-                    <h3 className="text-sm font-bold text-[#081F44] line-clamp-1">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-[#475569] mt-1 line-clamp-2">
-                      {item.caption || item.location}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <AutoScrollMedia
+              items={media.map((item) => ({
+                id: String(item._id),
+                url: item.cloudinaryUrl,
+                type: item.mediaType,
+                title: item.title,
+                subtitle: item.caption || item.location,
+                badge: item.category,
+                href: "/gallery",
+              }))}
+            />
           </div>
         </Reveal>
 

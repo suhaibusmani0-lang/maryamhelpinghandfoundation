@@ -138,6 +138,9 @@ export default function AdminDashboardPage() {
   const [pMediaType, setPMediaType] = useState<"image" | "video">("image");
   const [pCoverImage, setPCoverImage] = useState("");
   const [pVideoUrl, setPVideoUrl] = useState("");
+  const [pGalleryMedia, setPGalleryMedia] = useState<
+    { url: string; type: "image" | "video"; caption?: string; publicId?: string }[]
+  >([]);
   const [pFile, setPFile] = useState<File | null>(null);
   const [pUploading, setPUploading] = useState(false);
   const [pUploadError, setPUploadError] = useState("");
@@ -151,6 +154,9 @@ export default function AdminDashboardPage() {
   const [mType, setMType] = useState<"image" | "video">("image");
   const [mUrl, setMUrl] = useState("");
   const [mPublicId, setMPublicId] = useState("");
+  const [mBatchItems, setMBatchItems] = useState<
+    { url: string; publicId: string; type: "image" | "video" }[]
+  >([]);
   const [mFile, setMFile] = useState<File | null>(null);
   const [mUploading, setMUploading] = useState(false);
   const [mUploadError, setMUploadError] = useState("");
@@ -240,6 +246,7 @@ export default function AdminDashboardPage() {
     setPMediaType("image");
     setPCoverImage("");
     setPVideoUrl("");
+    setPGalleryMedia([]);
     setPFile(null);
     setPUploadError("");
   }
@@ -257,6 +264,7 @@ export default function AdminDashboardPage() {
     setPMediaType(firstVideo ? "video" : "image");
     setPCoverImage(p.coverImage || "");
     setPVideoUrl(firstVideo?.url || "");
+    setPGalleryMedia(p.galleryMedia || []);
     setPFile(null);
     setPUploadError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -294,6 +302,11 @@ export default function AdminDashboardPage() {
       }
     }
 
+    const mergedGallery = [...pGalleryMedia];
+    if (finalVideoUrl && !mergedGallery.some((g) => g.url === finalVideoUrl)) {
+      mergedGallery.push({ url: finalVideoUrl, type: "video", caption: pTitle });
+    }
+
     const payload = {
       title: pTitle,
       category: pCategory,
@@ -304,10 +317,9 @@ export default function AdminDashboardPage() {
       description: pDescription || pSummary,
       coverImage:
         finalCoverImage ||
+        mergedGallery.find((g) => g.type === "image")?.url ||
         "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80",
-      galleryMedia: finalVideoUrl
-        ? [{ url: finalVideoUrl, type: "video" as const, caption: pTitle }]
-        : undefined,
+      galleryMedia: mergedGallery,
       featured: true,
     };
 
@@ -349,6 +361,7 @@ export default function AdminDashboardPage() {
     setMType("image");
     setMUrl("");
     setMPublicId("");
+    setMBatchItems([]);
     setMFile(null);
     setMUploadError("");
   }
@@ -362,6 +375,7 @@ export default function AdminDashboardPage() {
     setMType(m.mediaType);
     setMUrl(m.cloudinaryUrl);
     setMPublicId(m.publicId || "");
+    setMBatchItems([]);
     setMFile(null);
     setMUploadError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -369,6 +383,36 @@ export default function AdminDashboardPage() {
 
   async function handleSaveMedia(e: React.FormEvent) {
     e.preventDefault();
+
+    if (!editingMediaId && mBatchItems.length > 0) {
+      try {
+        for (let i = 0; i < mBatchItems.length; i++) {
+          const item = mBatchItems[i];
+          const res = await fetch("/api/media", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: mBatchItems.length > 1 ? `${mTitle} (${i + 1})` : mTitle,
+              caption: mCaption,
+              category: mCategory,
+              location: mLocation,
+              mediaType: item.type,
+              cloudinaryUrl: item.url,
+              publicId: item.publicId || `manual/${Date.now()}-${i}`,
+            }),
+          });
+          if (!res.ok) throw new Error("Failed to save media");
+        }
+        const count = mBatchItems.length;
+        resetMediaForm();
+        showToast(`Published ${count} item${count > 1 ? "s" : ""} to Gallery!`);
+        loadAllData();
+      } catch (err) {
+        showToast(`Error: ${(err as Error).message}`);
+      }
+      return;
+    }
+
     let finalUrl = mUrl;
     let finalPublicId = mPublicId;
 
@@ -768,27 +812,46 @@ export default function AdminDashboardPage() {
                 </div>
                 <input
                   type="file"
+                  multiple
                   accept={pMediaType === "video" ? "video/*" : "image/*"}
                   onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    setPFile(file);
+                    const files = Array.from(e.target.files || []);
+                    if (files.length === 0) return;
+                    setPFile(files[0]);
                     setPUploadError("");
                     setPUploading(true);
                     try {
-                      const up = await uploadToCloudinary(file, "mhhf/programs", pMediaType);
-                      if (pMediaType === "video") {
-                        setPVideoUrl(up.url);
-                        if (!pCoverImage) {
-                          setPCoverImage(
-                            up.url.replace(/\.(mp4|mov|webm|mkv|avi)(\?.*)?$/i, ".jpg")
-                          );
-                        }
-                        showToast("Program video uploaded to Cloudinary!");
-                      } else {
-                        setPCoverImage(up.url);
-                        showToast("Cover image uploaded to Cloudinary!");
+                      const uploaded: {
+                        url: string;
+                        type: "image" | "video";
+                        caption?: string;
+                        publicId?: string;
+                      }[] = [];
+                      for (const file of files) {
+                        const up = await uploadToCloudinary(file, "mhhf/programs", pMediaType);
+                        uploaded.push({
+                          url: up.url,
+                          type: pMediaType,
+                          publicId: up.publicId,
+                        });
                       }
+                      setPGalleryMedia((prev) => [...prev, ...uploaded]);
+                      const first = uploaded[0];
+                      if (first) {
+                        if (pMediaType === "video") {
+                          setPVideoUrl(first.url);
+                          if (!pCoverImage) {
+                            setPCoverImage(
+                              first.url.replace(/\.(mp4|mov|webm|mkv|avi)(\?.*)?$/i, ".jpg")
+                            );
+                          }
+                        } else if (!pCoverImage) {
+                          setPCoverImage(first.url);
+                        }
+                      }
+                      showToast(
+                        `${uploaded.length} ${pMediaType}${uploaded.length > 1 ? "s" : ""} uploaded to Cloudinary!`
+                      );
                     } catch (err) {
                       const msg = (err as Error).message;
                       setPUploadError(msg);
@@ -799,6 +862,32 @@ export default function AdminDashboardPage() {
                   }}
                   className="w-full text-xs border border-dashed border-[#D8D2C5] p-3 rounded-md bg-[#FAF9F5]"
                 />
+                {pGalleryMedia.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {pGalleryMedia.map((item, idx) => (
+                      <div
+                        key={`${item.url}-${idx}`}
+                        className="relative rounded-lg overflow-hidden border border-[#E5E0D5] bg-black/5 h-20"
+                      >
+                        {item.type === "video" ? (
+                          <video src={item.url} className="w-full h-full object-cover bg-black" />
+                        ) : (
+                          <img src={item.url} alt="" className="w-full h-full object-cover" />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPGalleryMedia((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-0.5 hover:bg-red-600"
+                          title="Remove"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {pUploadError && (
                   <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-2.5 py-1.5">
                     {pUploadError}
@@ -927,18 +1016,38 @@ export default function AdminDashboardPage() {
 
               <input
                 type="file"
+                multiple={!editingMediaId}
                 accept={mType === "video" ? "video/*" : "image/*"}
                 onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  setMFile(file);
+                  const files = Array.from(e.target.files || []);
+                  if (files.length === 0) return;
+                  setMFile(files[0]);
                   setMUploadError("");
                   setMUploading(true);
                   try {
-                    const up = await uploadToCloudinary(file, "mhhf/gallery", mType);
-                    setMUrl(up.url);
-                    setMPublicId(up.publicId);
-                    showToast(`${mType} uploaded to Cloudinary!`);
+                    const uploaded: {
+                      url: string;
+                      publicId: string;
+                      type: "image" | "video";
+                    }[] = [];
+                    for (const file of files) {
+                      const up = await uploadToCloudinary(file, "mhhf/gallery", mType);
+                      uploaded.push({
+                        url: up.url,
+                        publicId: up.publicId,
+                        type: mType,
+                      });
+                    }
+                    if (!editingMediaId) {
+                      setMBatchItems((prev) => [...prev, ...uploaded]);
+                    }
+                    if (uploaded[0]) {
+                      setMUrl(uploaded[0].url);
+                      setMPublicId(uploaded[0].publicId);
+                    }
+                    showToast(
+                      `${uploaded.length} ${mType}${uploaded.length > 1 ? "s" : ""} uploaded to Cloudinary!`
+                    );
                   } catch (err) {
                     const msg = (err as Error).message;
                     setMUploadError(msg);
@@ -949,6 +1058,32 @@ export default function AdminDashboardPage() {
                 }}
                 className="w-full text-xs border border-dashed border-[#D8D2C5] p-3 rounded-md bg-[#FAF9F5]"
               />
+              {mBatchItems.length > 0 && !editingMediaId && (
+                <div className="grid grid-cols-3 gap-2">
+                  {mBatchItems.map((item, idx) => (
+                    <div
+                      key={`${item.url}-${idx}`}
+                      className="relative rounded-lg overflow-hidden border border-[#E5E0D5] bg-black/5 h-20"
+                    >
+                      {item.type === "video" ? (
+                        <video src={item.url} className="w-full h-full object-cover bg-black" />
+                      ) : (
+                        <img src={item.url} alt="" className="w-full h-full object-cover" />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMBatchItems((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-0.5 hover:bg-red-600"
+                        title="Remove"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               {mUploadError && (
                 <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-2.5 py-1.5">
                   {mUploadError}
